@@ -8,7 +8,6 @@ import { formatPrice } from "@/lib/utils";
 import { Filter, ShoppingCart } from "lucide-react";
 import { createBrowserClient } from "@/lib/supabase/browser";
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
 
 const CATEGORIAS = [
   { slug: "todos", nome: "Todos" },
@@ -151,11 +150,7 @@ export default function Catalogo() {
                 produto.product_images?.[0]?.url ||
                 "";
               return (
-                <motion.div
-                  whileHover={{ y: -4 }}
-                  key={produto.id}
-                  className="group"
-                >
+                <div key={produto.id} className="group">
                   <Link
                     href={`/produto/${produto.id}`}
                     className="block"
@@ -198,7 +193,7 @@ export default function Catalogo() {
                       </div>
                     </div>
                   </Link>
-                </motion.div>
+                </div>
               );
             })}
           </div>

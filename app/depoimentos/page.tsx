@@ -5,7 +5,7 @@ import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { motion } from "framer-motion";
+
 
 const depoimentos = [
   {
@@ -58,11 +58,7 @@ export default function Depoimentos() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {depoimentos.map((dep, i) => (
-              <motion.div
-                whileHover={{ y: -4 }}
-                key={i}
-                className="p-8 rounded-[2rem] border border-rosa-100 bg-rosa-50 shadow-sm"
-              >
+              <div key={i} className="p-8 rounded-[2rem] border border-rosa-100 bg-rosa-50 shadow-sm">
                 <div className="flex items-center gap-1 text-rosa-500 mb-6">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <Star key={star} size={18} fill={star <= dep.estrelas ? "currentColor" : "none"} />
@@ -82,7 +78,7 @@ export default function Depoimentos() {
                     <p className="text-[10px] text-rosa-500 uppercase tracking-widest">{dep.evento}</p>
                   </div>
                 </div>
-              </motion.div>
+              </div>
             ))}
           </div>
 
