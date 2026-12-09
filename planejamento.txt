@@ -1,0 +1,254 @@
+📋 Planejamento do Site - Confeitaria de Bolos
+1. Visão Geral do Projeto
+Objetivo: Site institucional + catálogo interativo para confeiteira, com carrinho de orçamento que envia pedido via WhatsApp e painel administrativo para gestão de produtos.
+
+Público-alvo: Clientes finais (B2C) que buscam bolos personalizados, doces para festas, encomendas sazonais.
+
+2. Stack Tecnológica Sugerida
+Camada	Tecnologia	Justificativa
+Frontend	Next.js 14 (App Router) + TypeScript	SEO, performance, roteamento híbrido, fácil deploy na Vercel
+Estilização	Tailwind CSS	Design system rápido, cores pastéis fáceis de configurar, responsivo nativo
+Backend/DB	Supabase (PostgreSQL + Auth + Storage)	BaaS completo: banco, autenticação, bucket de imagens, edge functions — custo zero para começar
+Admin CMS	Next.js Admin Routes + Server Actions	Painel simples sem depender de CMS externo
+WhatsApp	WhatsApp Business API (Cloud API) OU Link wa.me	API oficial para templates/confirmação; link wa.me como fallback gratuito
+Deploy	Vercel (Frontend) + Supabase (Backend)	CI/CD nativo, domínios customizados, SSL, edge network
+Ícones	lucide-react	Leve, consistente, tree-shakable
+Formulários	React Hook Form + Zod	Validação robusta, DX excelente
+Alternativa low-code: Se quiser entregar ainda mais rápido, podemos usar Wix Studio / Framer + Airtable + Make (Integromat). Mas a stack acima dá controle total e custo near-zero.
+
+3. Arquitetura de Informação (Sitemap)
+flowchart TD
+    A[Home] --> B[Cardápio / Catálogo]
+    A --> C[Sobre a Confeiteira]
+    A --> D[Depoimentos]
+    A --> E[Contato / Localização]
+    B --> F[Detalhe do Produto + Modal de Personalização]
+    F --> G[Carrinho / Resumo do Orçamento]
+    G --> H[Envio WhatsApp]
+    I[Admin Login] --> J[Dashboard]
+    J --> K[Gestão de Produtos CRUD]
+    J --> L[Gestão de Categorias]
+    J --> M[Configurações Gerais (WhatsApp, Prazo, Cores)]
+4. Modelo de Dados (Supabase / PostgreSQL)
+-- Categorias: ex: "Bolos de Aniversário", "Doces Finos", "Sazonais"
+CREATE TABLE categories (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  slug TEXT UNIQUE NOT NULL,
+  display_order INT DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- Produtos
+CREATE TABLE products (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  category_id UUID REFERENCES categories(id) ON DELETE SET NULL,
+  name TEXT NOT NULL,
+  description TEXT,
+  base_price NUMERIC(10,2) NOT NULL, -- preço inicial "a partir de"
+  serving_size TEXT, -- ex: "serve 15 pessoas"
+  lead_time_days INT DEFAULT 7, -- prazo padrão
+  is_active BOOLEAN DEFAULT true,
+  display_order INT DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- Imagens do produto (múltiplas)
+CREATE TABLE product_images (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  product_id UUID REFERENCES products(id) ON DELETE CASCADE,
+  url TEXT NOT NULL, -- caminho no Supabase Storage
+  alt_text TEXT,
+  is_cover BOOLEAN DEFAULT false,
+  display_order INT DEFAULT 0
+);
+
+-- Opções de personalização por produto (recheios, coberturas, tamanhos)
+CREATE TABLE product_options (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  product_id UUID REFERENCES products(id) ON DELETE CASCADE,
+  name TEXT NOT NULL, -- ex: "Tamanho", "Recheio", "Cobertura"
+  type TEXT CHECK (type IN ('single', 'multiple')), -- radio ou checkbox
+  required BOOLEAN DEFAULT true,
+  display_order INT DEFAULT 0
+);
+
+CREATE TABLE product_option_values (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  option_id UUID REFERENCES product_options(id) ON DELETE CASCADE,
+  label TEXT NOT NULL,
+  price_adjustment NUMERIC(10,2) DEFAULT 0, -- acréscimo no preço base
+  display_order INT DEFAULT 0
+);
+
+-- Admin users (Supabase Auth gerencia, mas podemos ter tabela de perfis)
+CREATE TABLE admin_profiles (
+  user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  full_name TEXT,
+  role TEXT DEFAULT 'admin',
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- Configurações globais do site (single row)
+CREATE TABLE site_settings (
+  id INT PRIMARY KEY DEFAULT 1,
+  whatsapp_number TEXT DEFAULT '5511994246819',
+  default_lead_time_days INT DEFAULT 7,
+  primary_color TEXT DEFAULT '#f8d5e1', -- rosa pastel
+  secondary_color TEXT DEFAULT '#fff0f5',
+  accent_color TEXT DEFAULT '#d4a5b8',
+  hero_title TEXT DEFAULT 'Bolos Feitos com Carinho',
+  hero_subtitle TEXT DEFAULT 'Encomende seu bolo personalizado para qualquer ocasião',
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+Row Level Security (RLS):
+
+products, categories, product_images, product_options → SELECT público para is_active = true.
+admin_profiles → SELECT apenas para auth.uid() = user_id.
+Escrita (INSERT/UPDATE/DELETE) apenas para role = 'admin' via policies.
+5. Funcionalidades Detalhadas
+5.1 Público (Frontend)
+Feature	Descrição
+Home	Hero com foto destaque, CTA "Ver Cardápio", breve sobre, depoimentos (carousel), rodapé com WhatsApp/Instagram/localização
+Catálogo	Grid responsivo filtrado por categoria (tabs ou sidebar). Card: foto capa, nome, preço base, porção, badge "Novo"/"Mais pedido"
+Detalhe do Produto	Galeria de fotos (lightbox), descrição, seletor de opções (tamanho, recheios, coberturas) com acréscimo de preço em tempo real, campo "Observações / Personalização", botão "Adicionar ao Orçamento"
+Carrinho Lateral (Slide-over)	Lista itens, mostra subtotal, permite editar quantidade/opções, remover. Botão "Finalizar Orçamento"
+Finalização	Modal com: nome, telefone, e-mail (opcional), data desejada da entrega/retirada, endereço (se delivery), observações gerais. Validação Zod.
+Envio WhatsApp	Gera mensagem formatada → abre https://wa.me/5511994246819?text=... em nova aba. Mensagem inclui: itens, opções, subtotal, data desejada, nome, telefone, observações.
+Confirmação na Tela	Após clicar "Enviar", toast: "Seu orçamento foi encaminhado! Retornaremos em até 1 dia útil. Prazo de produção: 7 dias úteis."
+5.2 Admin (Painel Protegido)
+Rota	Funcionalidade
+/admin/login	Magic Link (email) ou Email/Senha via Supabase Auth
+/admin	Dashboard: total de produtos, pedidos (se futuramente salvar leads), atalhos
+/admin/produtos	Tabela com busca, filtro por categoria, paginação. Ações: Novo, Editar, Inativar, Excluir
+/admin/produtos/novo	Formulário multi-step: 1) Dados básicos + Categoria + Imagens (upload drag-drop para Supabase Storage) 2) Opções de personalização (dinâmico: adicionar/remover opções e valores)
+/admin/categorias	CRUD simples + drag-drop para ordenar
+/admin/configuracoes	Número WhatsApp, prazo padrão, cores do tema (color pickers → atualizam site_settings + regeneram CSS variables)
+6. Design System - Tons Pastéis Rosa
+/* tailwind.config.ts - cores derivadas da paleta */
+const colors = {
+  rosa: {
+    50:  '#fdf2f6',
+    100: '#fce7ed',
+    200: '#f8d5e1',  /* PRIMARY */
+    300: '#f0b8c9',
+    400: '#e694ac',
+    500: '#d4a5b8',  /* ACCENT */
+    600: '#c17a8f',
+    700: '#a05d71',
+    800: '#844d5e',
+    900: '#6e414f',
+  },
+  creme: {
+    50:  '#fffafc',
+    100: '#fff0f5',  /* BACKGROUND */
+    200: '#ffe1eb',
+  },
+  cinza: {
+    50:  '#fafafa',
+    100: '#f5f5f5',
+    500: '#737373',
+    900: '#171717',
+  }
+}
+
+/* CSS Variables para tema dinâmico (admin pode alterar) */
+:root {
+  --color-primary: #f8d5e1;
+  --color-primary-hover: #f0b8c9;
+  --color-background: #fff0f5;
+  --color-surface: #ffffff;
+  --color-text: #171717;
+  --color-text-muted: #737373;
+  --color-accent: #d4a5b8;
+  --radius: 12px;
+  --shadow-soft: 0 2px 8px rgba(216, 165, 184, 0.15);
+}
+Tipografia sugerida (gratuita, Google Fonts):
+
+Display/Títulos: DM Sans (variable) — arredondado, acolhedor
+Corpo/UI: Inter (variable) — legível, neutra
+Opcional (toque artesanal): Great Vibes ou Parisienne apenas para logotipo/assinatura
+Componentes-chave com estilo:
+
+Botões: rounded-2xl, bg-rosa-200 hover:bg-rosa-300, text-rosa-900, sombra suave
+Cards: bg-white, rounded-2xl, shadow-[var(--shadow-soft)], border border-rosa-100
+Inputs: border-rosa-200 focus:border-rosa-400 focus:ring-rosa-200
+Badges: bg-rosa-50 text-rosa-700
+7. Fluxo do WhatsApp - Formato da Mensagem
+🍰 *NOVO ORÇAMENTO - Confeitaria [Nome]*
+
+👤 *Cliente:* Maria Silva
+📞 *Telefone:* (11) 98765-4321
+📧 *E-mail:* maria@email.com
+📅 *Data desejada:* 25/12/2024
+🚚 *Entrega:* Retirada na loja / Endereço: Rua Exemplo, 123
+
+---
+
+📋 *Itens:*
+
+1. Bolo de Chocolate com Frutas Vermelhas
+   • Tamanho: 2kg (serve 20) — R$ 180,00
+   • Recheio: Ganache de chocolate belga — +R$ 25,00
+   • Cobertura: Buttercream de cream cheese — +R$ 15,00
+   • Observação: "Sem glace, apenas frutas frescas por cima"
+   *Subtotal: R$ 220,00*
+
+2. Caixa de Doces Finos (20 unidades)
+   • Sortido tradicional
+   *Subtotal: R$ 120,00*
+
+---
+
+💰 *Total Estimado: R$ 340,00*
+⏱️ *Prazo de produção: 7 dias úteis*
+📝 *Observações gerais:* Entregar embalado para presente.
+
+---
+*Esta é uma solicitação de orçamento. Valores e disponibilidade serão confirmados pela confeiteira.*
+Geração do link:
+
+function generateWhatsAppLink(order: OrderData): string {
+  const text = formatOrderMessage(order); // template acima
+  const encoded = encodeURIComponent(text);
+  return `https://wa.me/5511994246819?text=${encoded}`;
+}
+Nota: Se no futuro quiser confirmação automática (botão "Confirmar pedido" no WhatsApp → webhook → atualiza status), aí precisamos da WhatsApp Business Cloud API (Meta). Para agora, o link wa.me é gratuito, simples e atende.
+
+8. Roadmap de Entregas (Fases)
+Fase	Entregáveis	Estimativa
+0. Setup & Config	Repo GitHub, Next.js + Tailwind + Supabase conectado, ESLint/Prettier, CI Vercel, variáveis de ambiente	2-3h
+1. Design System & Layout Base	Tokens de cor, tipografia, componentes UI (Button, Card, Input, Modal, Toast, SlideOver), Header/Footer responsivos, tema dark/light (opcional)	4-6h
+2. Páginas Públicas	Home, Catálogo (com filtros), Detalhe Produto (galeria + seletor opções), Carrinho Slide-over, Finalização + WhatsApp	8-12h
+3. Admin Auth & Layout	Rota /admin, Middleware de proteção (role admin), Login (Magic Link), Sidebar navegação, Dashboard vazio	3-4h
+4. CRUD Produtos & Categorias	Tabelas com TanStack Table, Formulários multi-step (React Hook Form + Zod), Upload imagens (Supabase Storage + preview + reordenação), Opções dinâmicas	10-14h
+5. Configurações Globais	Página /admin/configuracoes: WhatsApp, prazo, cores (color pickers → atualizam CSS variables + DB), regeneração de tailwind.config não necessária se usarmos CSS variables	3-4h
+6. Polimento & Deploy	SEO (meta tags, sitemap, robots), Open Graph, Favicon, PWA manifest, Testes em mobile/desktop, Deploy production, Domínio customizado, Treino rápido (gravação de tela)	4-6h
+Total estimado	~35-50h	1-2 semanas
+9. Estimativa de Custos Mensais (Pós-MVP)
+Item	Custo
+Vercel Pro (opcional)	$0 (Hobby grátis atende)
+Supabase Pro (opcional)	$0 (Free tier: 500MB DB, 1GB Storage, 2M req/mês)
+Domínio .com.br	~R$ 40/ano (Registro.br)
+WhatsApp Business API	Grátis até 1.000 conversas/mês (depois ~$0.005/conversa)
+Total	≈ R$ 3,50/mês (basicamente o domínio)
+10. Próximos Passos & Validação
+Por favor, confirme ou ajuste:
+
+Stack: Next.js + Supabase + Tailwind está aprovado? Ou prefere outra stack?
+Autenticação Admin: Magic Link (email) ou Email/Senha tradicional?
+Opções de Produto: O modelo product_options (tamanho, recheio, cobertura com acréscimo) atende? Há variações mais complexas (ex: "meio a meio")?
+Imagens: Quantas fotos por produto em média? (Define limite de upload)
+WhatsApp: O link wa.me atende por enquanto? Ou já quer integração oficial com webhook?
+Conteúdo Inicial: Você tem textos (sobre, depoimentos), logotipo, fotos profissionais? Ou precisamos de placeholders?
+Prazo: Qual a data alvo para lançamento?
+Hospedagem/ Domínio: Já tem domínio? Quer que eu configure na Vercel + Registro.br?
+11. Entregáveis Finais (O que você recebe)
+✅ Repositório GitHub privado com histórico completo
+✅ Site no ar (domínio próprio + SSL)
+✅ Painel admin funcional (você cadastra/edita tudo)
+✅ Documentação README.md: como rodar local, variáveis de ambiente, deploy, como adicionar admin, FAQ
+✅ Vídeo curto (Loom) ensinando a usar o painel
+✅ 30 dias de suporte pós-lançamento (ajustes de CSS, bugs, dúvidas)
