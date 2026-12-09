@@ -241,7 +241,7 @@ export default function AdminNovoProduto() {
                     onChange={(e) =>
                       setForm((p) => {
                         const opts = [...p.options];
-                        opts[oIdx].type = e.target.value;
+                        opts[oIdx].type = e.target.value as "single" | "multiple";
                         return { ...p, options: opts };
                       })
                     }

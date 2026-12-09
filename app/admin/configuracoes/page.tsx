@@ -81,21 +81,27 @@ export default function AdminConfiguracoes() {
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="grid md:grid-cols-3 gap-6">
-            {[["primary_color", "Primária"], ["secondary_color", "Secundária"], ["accent_color", "Destaque"]] as const}.map(
-              ([key, label]) => (
+            {[
+              ["primary_color", "Primária"],
+              ["secondary_color", "Secundária"],
+              ["accent_color", "Destaque"],
+            ].map((item) => {
+              const key = item[0];
+              const label = item[1];
+              return (
                 <div key={key} className="space-y-2">
                   <label className="block text-sm font-medium text-rosa-800">{label}</label>
                   <div className="flex items-center gap-3">
                     <input
                       type="color"
-                      value={form[key]}
+                      value={(form as any)[key]}
                       onChange={(e) =>
                         setForm((p) => ({ ...p, [key]: e.target.value }))
                       }
                       className="h-10 w-10 rounded-xl cursor-pointer border-0 bg-transparent"
                     />
                     <Input
-                      value={form[key]}
+                      value={(form as any)[key]}
                       onChange={(e) =>
                         setForm((p) => ({ ...p, [key]: e.target.value }))
                       }
@@ -103,8 +109,8 @@ export default function AdminConfiguracoes() {
                     />
                   </div>
                 </div>
-              )
-            )
+              );
+            })}
           </div>
         </CardContent>
       </Card>

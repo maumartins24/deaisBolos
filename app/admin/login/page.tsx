@@ -1,17 +1,15 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { signIn } from "@/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Mail, Lock, AlertCircle } from "lucide-react";
-import { toast } from "sonner";
 
 export default function AdminLogin() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -19,9 +17,10 @@ export default function AdminLogin() {
   const [accessError, setAccessError] = useState("");
 
   useEffect(() => {
-    const err = searchParams.get("error");
+    const params = new URLSearchParams(window.location.search);
+    const err = params.get("error");
     if (err) setAccessError(err);
-  }, [searchParams]);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,7 +30,6 @@ export default function AdminLogin() {
     try {
       const result = await signIn(email, password);
       if (result.success) {
-        // Simular sessão
         localStorage.setItem(
           "confeitaria-admin-session",
           JSON.stringify(result.user)

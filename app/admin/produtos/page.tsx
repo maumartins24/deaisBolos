@@ -186,7 +186,7 @@ export default function AdminProdutos() {
                 ))}
                 {filtered.length === 0 && (
                   <tr>
-                    <td colSpan="5" className="py-8 text-center text-rosa-600">
+                    <td colSpan={5} className="py-8 text-center text-rosa-600">
                       Nenhum produto encontrado
                     </td>
                   </tr>

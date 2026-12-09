@@ -90,7 +90,7 @@ export default function Contato() {
                   <label className="block text-sm font-medium text-rosa-800 mb-1">Mensagem</label>
                   <textarea
                     className="w-full rounded-[2rem] border border-rosa-200 bg-white px-5 py-3 text-sm shadow-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosa-400 focus-visible:border-rosa-500"
-                    rows="4"
+                    rows={4}
                     placeholder="Como podemos ajudar?"
                   ></textarea>
                 </div>

@@ -131,7 +131,7 @@ export default function Finalizacao() {
     const resultado = formSchema.safeParse(formData);
     if (!resultado.success) {
       const novoErros: Partial<Record<keyof FormData, string>> = {};
-      resultado.error.errors.forEach((err) => {
+      resultado.error.issues.forEach((err: any) => {
         const campo = err.path[0] as keyof FormData;
         novoErros[campo] = err.message;
       });

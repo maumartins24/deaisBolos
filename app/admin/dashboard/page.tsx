@@ -1,11 +1,11 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { Shop, Plus, Calendar, Users } from "lucide-react";
+import { ShoppingCart, Plus, Calendar, Users } from "lucide-react";
 
 export default function AdminDashboard() {
   const stats = [
-    { title: "Total de Produtos", value: "12", icon: Shop, color: "rosa-500" },
+    { title: "Total de Produtos", value: "12", icon: ShoppingCart, color: "rosa-500" },
     { title: "Categorias", value: "3", icon: Plus, color: "rosa-600" },
     { title: "Prazo Padrão", value: "7 dias", icon: Calendar, color: "rosa-700" },
     { title: "Admins", value: "1", icon: Users, color: "rosa-800" },
@@ -47,7 +47,7 @@ export default function AdminDashboard() {
           </CardHeader>
           <CardContent className="space-y-3">
             <Link href="/admin/produtos" className="flex items-center gap-3 p-3 rounded-xl hover:bg-rosa-50 transition-colors border border-transparent hover:border-rosa-200">
-              <Shop size={18} className="text-rosa-600" />
+              <ShoppingCart size={18} className="text-rosa-600" />
               <span className="text-sm font-medium text-rosa-800">Ver todos os produtos</span>
             </Link>
             <Link href="/admin/produtos/novo" className="flex items-center gap-3 p-3 rounded-xl hover:bg-rosa-50 transition-colors border border-transparent hover:border-rosa-200">

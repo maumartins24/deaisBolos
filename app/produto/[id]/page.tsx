@@ -179,7 +179,7 @@ export default function Produto() {
             </div>
             {outrasImagens.length > 0 && (
               <div className="grid grid-cols-3 gap-2">
-                {outrasImagens.map((img: any, i) => (
+                {outrasImagens.map((img: any, i: number) => (
                   <img
                     key={i}
                     src={img.url}
