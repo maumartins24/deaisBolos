@@ -4,8 +4,7 @@ import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/utils";
-import { createBrowserClient } from "@/lib/supabase/browser";
-import { cookies } from "next/headers";
+
 
 const depoimentos = [
   {
@@ -53,36 +52,11 @@ const FALLBACK_PRODUTOS = [
   },
 ];
 
-export default async function Home() {
-  const cookieStore = cookies();
-  const supabase = createBrowserClient();
-
-  let produtos: any[] = [];
-  let useFallback = false;
-
-  try {
-    const { data, error } = await supabase
-      .from("products")
-      .select(`
-        *,
-        product_images (url, is_cover)
-      `)
-      .eq("is_active", true)
-      .order("display_order", { ascending: true })
-      .limit(3);
-
-    if (error) throw error;
-    produtos = data || [];
-  } catch {
-    useFallback = true;
-  }
-
-  if (useFallback || produtos.length === 0) {
-    produtos = FALLBACK_PRODUTOS.map((p) => ({
-      ...p,
-      product_images: [{ url: p.imagem, is_cover: true }],
-    }));
-  }
+export default function Home() {
+  const produtos = FALLBACK_PRODUTOS.map((p) => ({
+    ...p,
+    product_images: [{ url: p.imagem, is_cover: true }],
+  }));
 
   return (
     <div className="min-h-screen flex flex-col">
